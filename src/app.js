@@ -14,6 +14,7 @@
       sel: { kind: 'obj', uid: C.BOX_UID },
       cpTick: null,
       cmp: 'start',
+      shopClock: 2,
       playing: true,
       speed: 800,
       scroll: {}
@@ -31,16 +32,19 @@
     DECISION_OPEN: '抉择时刻', CHOICE_COMPENSATE: '补偿交易', CHOICE_REFUSE: '拒绝跨越',
     WRONG_MINT: '错误复制身份', WRONG_PASS: '错误直授通行', WRONG_MONEY: '错误补偿款',
     WRONG_UNDO: '撤销错误补偿', B_TURN_BACK: '买家折返', PATROL_HOLD: '巡检继续',
-    ACT_START: '幕次开启', JOB_ERROR: '调度错误'
+    ACT_START: '幕次开启', JOB_ERROR: '调度错误', DOOR_PASS: '门口经过',
+    SHOP_OPEN: '商铺开张', SHOP_LEND: '借阅', SHOP_RETURN: '归还',
+    SHOP_VOUCHER: '寄售凭证转交', SHOP_GIFT: '转赠', SHOP_HOLD: '暂缓过户'
   };
   const ACTOR_NAME = { player: '你（玩家）', ashi: '阿拾', seller: '老贾', buyerA: '阿卯', buyerB: '阿辰', counter: '柜台', system: '系统' };
   const CID_NAME = {
     'ground:yard': '庭院地面', pedestal: '钟台基座', 'chest:chest1': '旧归档木箱',
     'bag:player': '玩家背包', 'bag:ashi': '阿拾挎包', 'bag:seller': '卖家口袋',
     'counter:tray': '柜台冻结盘', 'bag:buyerA': '阿卯行囊', 'bag:buyerB': '阿辰行囊',
-    'door:east': '东门', 'beyond:east': '门后通道'
+    'door:east': '东门', 'beyond:east': '门后通道',
+    'shelf:1': '陈列柜·壹号', 'shelf:2': '陈列柜·贰号'
   };
-  const WORLD_CIDS = new Set(['ground:yard', 'pedestal', 'chest:chest1', 'counter:tray', 'door:east', 'beyond:east']);
+  const WORLD_CIDS = new Set(['ground:yard', 'pedestal', 'chest:chest1', 'counter:tray', 'door:east', 'beyond:east', 'shelf:1', 'shelf:2']);
 
   function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, (m) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
@@ -78,6 +82,7 @@
     S.w = C.createAppWorld();
     S.ui.sel = { kind: 'obj', uid: C.BOX_UID };
     S.ui.cpTick = null;
+    S.ui.shopClock = 2;
     S.ui.tab = 'history';
     S.ui.scroll = {};
     syncTabButtons();
@@ -136,6 +141,8 @@
       { cid: 'chest:chest1', title: '旧归档木箱', sub: '阿拾的归档处', icon: '▤' },
       { cid: C.MARKET_DOMAIN, title: '卖家口袋', sub: '本幕唯一可倒回域', icon: '◈' },
       { cid: 'counter:tray', title: '柜台冻结盘', sub: '货款冻结 · 台账晚一拍', icon: '❖' },
+      { cid: 'shelf:1', title: '陈列柜·壹号', sub: '时间商铺·代存货架', icon: '▣' },
+      { cid: 'shelf:2', title: '陈列柜·贰号', sub: '时间商铺·副柜', icon: '▣' },
       { cid: 'door:east', title: w.door.open ? '东门（已开启）' : '东门（关闭）', sub: w.door.open ? '门后通道已通' : '需消耗令牌', icon: '🚪' }
     ];
     const stationCards = stationDefs.map((d) => {
@@ -162,16 +169,27 @@
         '</div>';
     }).join('');
 
-    const objectTokens = [...w.objects.values()].filter((o) => WORLD_CIDS.has(o.loc.cid)).map((o) => {
+    const worldObjs = [...w.objects.values()].filter((o) => WORLD_CIDS.has(o.loc.cid));
+    const colocate = {};
+    for (const o of worldObjs) (colocate[o.loc.cid] = colocate[o.loc.cid] || []).push(o);
+    const objectTokens = worldObjs.map((o) => {
+      const group = colocate[o.loc.cid];
+      const idx = group.indexOf(o);
+      const shift = group.length > 1 ? (idx - (group.length - 1) / 2) * 5 : 0;
       const c = w.containers.get(o.loc.cid);
+      const ox = c.x + shift;
       const key = 'obj:' + o.uid;
       const sel = selKey === key ? ' sel' : '';
       const pulse = isGuidePulse(key) ? ' guide-pulse' : '';
-      const kindCls = o.uid === C.BOX_UID ? 'marker-box' : (o.uid.indexOf('COPY') >= 0 ? 'marker-copy' : 'marker-token');
+      const kindCls = o.uid === C.BOX_UID ? 'marker-box'
+        : (o.kind === 'wind-token' ? (o.uid.indexOf('COPY') >= 0 ? 'marker-copy' : 'marker-token')
+        : (o.kind === 'loan-copy' ? 'marker-loan'
+        : (o.kind === 'consign-voucher' ? 'marker-voucher'
+        : (o.kind === 'cabinet-key' ? 'marker-key' : 'marker-token'))));
       const consumed = o.form === 'consumed' ? ' consumed' : '';
       const rwTag = w.lastRewind && w.lastRewind.moves && w.lastRewind.moves.some((m) => m.uid === o.uid) ? '<span class="rewind-tag">RW</span>' : '';
       return '' +
-        '<div class="obj-token ' + kindCls + consumed + sel + pulse + '" data-select="' + key + '" data-x="' + c.x + '" data-y="' + c.y + '" style="left:' + c.x + '%;top:' + c.y + '%">' +
+        '<div class="obj-token ' + kindCls + consumed + sel + pulse + '" data-select="' + key + '" data-x="' + ox + '" data-y="' + c.y + '" style="left:' + ox + '%;top:' + c.y + '%">' +
           rwTag +
           '<div class="obj-marker">' + esc(o.marker) + '</div>' +
           '<div class="obj-label">' + esc(o.name.replace(/·.*/, '')) + '</div>' +
@@ -289,6 +307,88 @@
         (report.outsideRecords.length ? '域外记录：' + report.outsideRecords.slice(0, 6).map((r) => 't' + r.tick + ' ' + TYPE_LABEL[r.kind] + (r.to ? '→' + cidName(r.to) : '')).join('；') : '无') +
         '</div>' : '') +
       '<p class="sub" style="margin-top:10px">提示：倒带后切到「归属历史」读链，切到「核对台」看三件套与守恒。</p>';
+  }
+
+  /* ============================ 面板：商铺交付（时间商铺 · 借阅与转赠） ============================ */
+  const SHOP_SAMPLE_BASE = { borrower: 'buyerA', recipient: 'buyerB', voucher_keeper: 'ashi' };
+
+  function shopSampleCol(r, title) {
+    const rowsHtml = r.rows.map((row) =>
+      '<tr><td>t' + row.tick + '</td><td>' + esc(row.type) + '</td><td>' + esc(actorName(row.actor) || '—') + '</td><td>' +
+      esc((row.from ? cidName(row.from) : '—') + '→' + (row.to ? cidName(row.to) : '—')) + '</td></tr>').join('');
+    return '<div class="cmp-col-head">' + esc(title) + ' <span class="badge ' + (r.outcome === 'gifted' ? 'ok' : 'warn') + '">' + esc(r.outcomeLabel) + '</span></div>' +
+      '<table class="cmp-table"><thead><tr><th>拍</th><th>事件</th><th>行为人</th><th>交付</th></tr></thead><tbody>' + rowsHtml + '</tbody></table>' +
+      '<div class="cmp-foot">' +
+        '<span>角色交接点：<b>t' + r.handover.tick + ' ' + esc(cidName(r.handover.from)) + ' → ' + esc(cidName(r.handover.to)) + '</b></span>' +
+        '<span>验收 · 可用钥匙的柜号：<b>' + (r.acceptance.cabinet ? esc(cidName(r.acceptance.cabinet)) + '（' + esc(r.acceptance.keyUid) + '）' : '无可用钥匙') + '</b></span>' +
+        '<span>收据（只附货架号）：' + esc(r.receipts.map((x) => x.id + '＠' + cidName(x.shelf)).join('、') || '无') + '</span>' +
+        '<span>门口经过先后：' + esc(r.doorPassages.map((p) => p.order + '.' + actorName(p.actor) + '@t' + p.tick).join(' → ') || '无') + '</span>' +
+      '</div>' +
+      (r.giftBasis
+        ? '<div class="scope-note">已转赠新客 · 当时的依据：' + esc(r.giftBasis.note) + '</div>'
+        : '<div class="scope-note locked">架上代存：区域钟第 ' + r.input.custody_clock + ' 拍的读数落在借出窗口，身份核对未过；' +
+          '复制品留在' + esc(cidName('shelf:1')) + '。不是拒绝所有过户——凭收据换一处区域钟读数即可重验。</div>');
+  }
+
+  function renderShopPanel() {
+    const w = S.w;
+    const ev = C.shopEvidence(w);
+    const copy = w.objects.get(C.SHOP_COPY_UID);
+    const voucher = w.objects.get(C.SHOP_VOUCHER_UID);
+    const passages = C.doorPassages(w);
+    const clockVal = S.ui.shopClock == null ? 2 : S.ui.shopClock;
+    const acc = ev.acceptance;
+
+    const outcomeBadge = !ev.opened ? '<span class="badge">未开张</span>'
+      : ev.outcome === 'gifted' ? '<span class="badge ok">已转赠新客</span>'
+      : ev.outcome === 'lent' ? '<span class="badge warn">借出中</span>'
+      : '<span class="badge info">架上代存</span>';
+
+    const canLend = ev.opened && !ev.lentTo && !ev.giftBasis && C.SHOP_SHELVES.indexOf(copy.loc.cid) >= 0;
+    const canReturn = ev.opened && !!ev.lentTo;
+    const canVoucher = ev.opened && voucher.loc.cid === 'counter:tray';
+    const canGift = ev.opened && !ev.lentTo && !ev.giftBasis;
+
+    const actions = [];
+    if (!ev.opened) actions.push('<button class="btn btn-warn" data-act="shop-open">▶ 时间商铺开张</button>');
+    if (canLend) actions.push('<button class="btn btn-primary" data-act="shop-lend">① 借出复制品（阿卯借阅）</button>');
+    if (canReturn) actions.push('<button class="btn btn-primary" data-act="shop-return">② 归还（按收据货架号回架）</button>');
+    if (canVoucher) actions.push('<button class="btn" data-act="shop-voucher">寄售凭证交给阿拾</button>');
+    if (canGift) actions.push('<button class="btn btn-success" data-act="shop-gift">③ 转赠给新客阿辰</button>');
+
+    const shelfRun = C.runDeliveryScenario(Object.assign({ custody_clock: clockVal }, SHOP_SAMPLE_BASE));
+    const giftedRun = C.runDeliveryScenario(Object.assign({ custody_clock: 3 }, SHOP_SAMPLE_BASE));
+
+    $('#panel-shop').innerHTML =
+      '<h2>时间商铺 · 借阅与转赠</h2>' +
+      '<p class="sub">交付接口独立于倒带引擎，但复用其历史重建：同一复制品先被借出、后被转赠；收据只附货架号，' +
+      '身份在账本与实际可打开的陈列柜之间核对（可用钥匙的柜号）。</p>' +
+      '<div class="goal-card"><div class="goal-top"><div class="goal-name">🏪 商铺柜台（当前世界）</div>' + outcomeBadge + '</div>' +
+        '<div class="kv"><span>同一复制品 ' + esc(C.SHOP_COPY_UID) + '</span><b>' + esc(cidName(copy.loc.cid)) + '</b></div>' +
+        '<div class="kv"><span>寄售凭证 ' + esc(C.SHOP_VOUCHER_UID) + '</span><b>' + esc(cidName(voucher.loc.cid)) + (ev.voucherKeeper ? '（' + esc(actorName(ev.voucherKeeper)) + '保管）' : '') + '</b></div>' +
+        '<div class="kv"><span>验收 · 可用钥匙的柜号</span><b class="' + (acc.usable ? 'green' : 'gold') + '">' +
+          (acc.cabinet ? esc(cidName(acc.cabinet)) + '（' + esc(acc.keyUid) + '）' : '暂无（账本尚无代存登记）') + '</b></div>' +
+        '<div class="kv"><span>收据册（只附货架号）</span><b>' + esc(ev.receipts.map((r) => r.id + '＠' + cidName(r.shelf)).join('、') || '空') + '</b></div>' +
+        '<div>寄售账本：' + esc(ev.ledger.map((l) => l.id + '·' + l.kind + '·' + l.uid + '＠' + cidName(l.shelf)).join('；') || '空') + '</div>' +
+        (ev.giftBasis ? '<div class="scope-note">已转赠新客 · 当时的依据：' + esc(ev.giftBasis.note) + '</div>' : '') +
+        '<div class="goal-actions">' + actions.join('') + '</div>' +
+        '<div class="kv" style="margin-top:8px"><span>门口经过先后（单独成册）</span><b>' +
+          esc(passages.map((p) => p.order + '.' + actorName(p.actor) + '@t' + p.tick).join(' → ') || '尚无经过') + '</b></div>' +
+      '</div>' +
+      '<h3>两份可修改样件：只差一处区域钟读数</h3>' +
+      '<div class="cmp-control"><label for="shop-clock">「架上代存」区域钟读数</label>' +
+        '<select id="shop-clock">' + [0, 1, 2, 3, 4, 5].map((k) =>
+          '<option value="' + k + '"' + (k === clockVal ? ' selected' : '') + '>custody_clock = ' + k + '（第 ' + k + ' 拍读数）</option>').join('') + '</select>' +
+        '<span class="cmp-input-chip">左：delivery_shelf.json → ' + clockVal + '</span>' +
+        '<span class="cmp-input-chip">右：delivery_gifted.json → 3</span></div>' +
+      '<div class="cmp-grid"><div class="cmp-col">' + shopSampleCol(shelfRun, '样件一 · 架上代存') + '</div>' +
+      '<div class="cmp-col right">' + shopSampleCol(giftedRun, '样件二 · 已转赠新客') + '</div></div>' +
+      '<div class="cmp-note">样件文件：<code>reference/scenarios/delivery_shelf.json</code> 与 <code>delivery_gifted.json</code>，仅 <b>custody_clock</b> 一处不同。' +
+      '读数落在借出窗口（第 1–2 拍）→ 架上代存；落在归还之后（第 3 拍起）→ 已转赠新客。调换一处区域钟读数并重开，世界时钟关卡作者即可重新校对角色交接点。' +
+      '命令行同款：<code>npm run delivery -- reference/scenarios/delivery_shelf.json</code>。</div>';
+
+    const sc = $('#shop-clock');
+    if (sc) sc.addEventListener('change', () => { S.ui.shopClock = Number(sc.value); render(); });
   }
 
   /* ============================ 面板：核对台 ============================ */
@@ -568,6 +668,7 @@
     renderScene();
     renderHistoryPanel();
     renderRewindPanel();
+    renderShopPanel();
     renderVerifyPanel();
     renderGoalPanel();
     renderComparePanel();
@@ -654,6 +755,29 @@
           S.ui.playing = true;
           toast('集市一幕开启：A 单正在上演，B 单将在证据窗口驻留');
           render(); break;
+        case 'shop-open':
+          C.openTimeShop(w);
+          toast('时间商铺开张：同一复制品架上代存，收据只附货架号');
+          render(); break;
+        case 'shop-lend': {
+          const r = C.lendCopy(w, 'buyerA');
+          toast('已借出：收据 ' + r.id + ' 只附货架号 ' + cidName(r.shelf));
+          render(); break;
+        }
+        case 'shop-return':
+          C.returnCopy(w);
+          toast('已归还：同一复制品回到代存货架（架上代存）');
+          render(); break;
+        case 'shop-voucher':
+          C.consignVoucher(w, 'ashi');
+          toast('寄售凭证已交阿拾保管：账本与实柜之间多一道人手');
+          render(); break;
+        case 'shop-gift': {
+          const g = C.giftCopy(w, 'buyerB');
+          if (g.ok) toast('已转赠新客：依据已留档（' + g.basis.receiptId + ' / ' + g.basis.ledgerId + '）');
+          else toast('暂缓过户（架上代存）：' + g.verify.reasons.join('；'), true);
+          render(); break;
+        }
         case 'mkt-do-rewind':
           S.ui.sel = { kind: 'ctr', cid: C.MARKET_DOMAIN };
           C.rewindSellerPocket(w, w.market.beforeBTick);

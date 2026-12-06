@@ -31,7 +31,9 @@
           "bag:buyerA": 0,
           "bag:buyerB": 0,
           "door:east": 0,
-          "beyond:east": 0
+          "beyond:east": 0,
+          "shelf:1": 0,
+          "shelf:2": 0
         },
         "ground": 1,
         "playerBag": 0,
@@ -66,7 +68,9 @@
           "bag:buyerA": 0,
           "bag:buyerB": 0,
           "door:east": 0,
-          "beyond:east": 0
+          "beyond:east": 0,
+          "shelf:1": 0,
+          "shelf:2": 0
         },
         "ground": 0,
         "playerBag": 1,
@@ -101,7 +105,9 @@
           "bag:buyerA": 0,
           "bag:buyerB": 0,
           "door:east": 0,
-          "beyond:east": 0
+          "beyond:east": 0,
+          "shelf:1": 0,
+          "shelf:2": 0
         },
         "ground": 0,
         "playerBag": 0,
@@ -136,7 +142,9 @@
           "bag:buyerA": 0,
           "bag:buyerB": 0,
           "door:east": 0,
-          "beyond:east": 0
+          "beyond:east": 0,
+          "shelf:1": 0,
+          "shelf:2": 0
         },
         "ground": 0,
         "playerBag": 0,
@@ -171,7 +179,9 @@
           "bag:buyerA": 0,
           "bag:buyerB": 0,
           "door:east": 0,
-          "beyond:east": 0
+          "beyond:east": 0,
+          "shelf:1": 0,
+          "shelf:2": 0
         },
         "ground": 0,
         "playerBag": 0,
@@ -210,7 +220,9 @@
           "bag:buyerA": 0,
           "bag:buyerB": 0,
           "door:east": 0,
-          "beyond:east": 0
+          "beyond:east": 0,
+          "shelf:1": 0,
+          "shelf:2": 0
         },
         "ground": 0,
         "playerBag": 0,
@@ -245,7 +257,9 @@
           "bag:buyerA": 0,
           "bag:buyerB": 0,
           "door:east": 0,
-          "beyond:east": 0
+          "beyond:east": 0,
+          "shelf:1": 0,
+          "shelf:2": 0
         },
         "ground": 0,
         "playerBag": 0,
@@ -276,7 +290,9 @@
         "bag:buyerA": 0,
         "bag:buyerB": 0,
         "door:east": 0,
-        "beyond:east": 0
+        "beyond:east": 0,
+        "shelf:1": 0,
+        "shelf:2": 0
       },
       "ground": 0,
       "playerBag": 0,
@@ -351,6 +367,12 @@
       "label": "阿辰的通行资格必须有被消耗的令牌作凭证，直授/补发不算",
       "ok": true,
       "detail": "阿辰尚未获得通行资格"
+    },
+    {
+      "id": "door-passage-order",
+      "label": "门口经过单独成册：角色经过门口的先后次序连续、拍点单调不减",
+      "ok": true,
+      "detail": "尚无经过"
     },
     {
       "id": "rewind-append-only",

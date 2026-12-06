@@ -18,6 +18,9 @@
   const BOX_MARKER = '⑦';
   const PRICE = 10;
   const MARKET_DOMAIN = 'bag:seller';
+  const SHOP_COPY_UID = 'COPY-7';
+  const SHOP_VOUCHER_UID = 'VOU-1';
+  const SHOP_SHELVES = ['shelf:1', 'shelf:2'];
 
   const CONTAINER_DEFS = [
     ['ground:yard', { name: '庭院地面', kind: 'ground', zone: 'yard', x: 17, y: 74 }],
@@ -30,7 +33,9 @@
     ['bag:buyerA', { name: '买家阿卯的行囊', kind: 'bag', owner: 'buyerA', zone: 'market', x: 87, y: 26 }],
     ['bag:buyerB', { name: '买家阿辰的行囊', kind: 'bag', owner: 'buyerB', zone: 'market', x: 83, y: 60 }],
     ['door:east', { name: '东门', kind: 'door', zone: 'market', x: 94, y: 36 }],
-    ['beyond:east', { name: '门后通道', kind: 'beyond', zone: 'market', x: 96, y: 15 }]
+    ['beyond:east', { name: '门后通道', kind: 'beyond', zone: 'market', x: 96, y: 15 }],
+    ['shelf:1', { name: '陈列柜·壹号', kind: 'cabinet', zone: 'market', x: 66, y: 14 }],
+    ['shelf:2', { name: '陈列柜·贰号', kind: 'cabinet', zone: 'market', x: 78, y: 14 }]
   ];
 
   const PEOPLE_DEFS = [
@@ -56,9 +61,24 @@
       gate: null,
       money: { accounts: {}, initialTotal: 0, log: [] },
       counter: { ledger: [], pending: [] },
-      door: { id: 'east-door', name: '东门', open: false },
+      door: { id: 'east-door', name: '东门', open: false, passages: [] },
       passes: { buyerA: false, buyerB: false },
       passEvidence: {},
+      shop: {
+        opened: false,
+        copyUid: SHOP_COPY_UID,
+        voucherUid: SHOP_VOUCHER_UID,
+        receipts: [],      // 收据：只附货架号，不附身份 uid
+        ledger: [],        // 寄售账本：货架号 + 身份 uid 对照
+        seq: 0,
+        lentTo: null,
+        lentTick: null,
+        returnedTick: null,
+        voucherKeeper: null,
+        custodyClock: null, // 区域钟读数（架上代存验证用）
+        giftBasis: null,    // 已转赠新客：当时的依据
+        outcome: 'idle'     // idle | custody | lent | gifted
+      },
       market: {
         started: false,
         phase: 'idle', // idle | playing | B-paid | disputed | settled | cancelled
@@ -108,10 +128,28 @@
       price: PRICE, form: 'intact', rewindable: ['form', 'loc'],
       loc: { cid: 'bag:seller' }, history: []
     });
+    addObject(w, {
+      uid: SHOP_COPY_UID, marker: '复', kind: 'loan-copy', name: '时光合订本·同一复制品',
+      price: PRICE, form: 'intact', rewindable: ['loc'],
+      loc: { cid: 'shelf:1' }, history: []
+    });
+    addObject(w, {
+      uid: SHOP_VOUCHER_UID, marker: '凭', kind: 'consign-voucher', name: '寄售凭证',
+      form: 'intact', loc: { cid: 'counter:tray' }, history: []
+    });
+    addObject(w, {
+      uid: 'KEY-1', marker: '钥①', kind: 'cabinet-key', name: '壹号柜钥匙', opens: 'shelf:1',
+      form: 'intact', loc: { cid: 'counter:tray' }, history: []
+    });
+    addObject(w, {
+      uid: 'KEY-2', marker: '钥②', kind: 'cabinet-key', name: '贰号柜钥匙', opens: 'shelf:2',
+      form: 'intact', loc: { cid: 'counter:tray' }, history: []
+    });
 
     w.initialMembership = {};
     for (const [id, c] of w.containers) w.initialMembership[id] = c.items.slice();
-    w.initialForms = { [BOX_UID]: 'closed', 'TOK-A': 'intact', 'TOK-B': 'intact' };
+    w.initialForms = {};
+    for (const o of w.objects.values()) w.initialForms[o.uid] = o.form;
 
     record(w, { kind: 'INIT_WORLD', text: '世界时钟启动：庭院与集市同处一拍之中' });
     return w;
@@ -165,6 +203,20 @@
   function setActivity(w, pid, text) {
     const p = w.people.get(pid);
     if (p) p.activity = text;
+  }
+
+  /* ---------------- 门口经过记录（世界时钟关卡作者单独成册） ---------------- */
+
+  function noteDoorPassage(w, actor, detail) {
+    const order = w.door.passages.length + 1;
+    const p = { order, actor, tick: w.tick };
+    w.door.passages.push(p);
+    record(w, { kind: 'DOOR_PASS', actor, order, text: '门口经过记录：第 ' + order + ' 位经过东门的是 ' + actor + (detail ? '（' + detail + '）' : '') });
+    return p;
+  }
+
+  function doorPassages(w) {
+    return w.door.passages.slice();
   }
 
   /* ---------------- 物权移动（唯一身份，永不复制） ---------------- */
@@ -316,7 +368,8 @@
       'ground:yard': '庭院地面', pedestal: '钟台基座', 'chest:chest1': '旧归档木箱',
       'bag:player': '玩家背包', 'bag:ashi': '阿拾挎包', 'bag:seller': '卖家口袋',
       'counter:tray': '柜台冻结盘', 'bag:buyerA': '阿卯行囊', 'bag:buyerB': '阿辰行囊',
-      'door:east': '东门', 'beyond:east': '门后通道'
+      'door:east': '东门', 'beyond:east': '门后通道',
+      'shelf:1': '陈列柜·壹号', 'shelf:2': '陈列柜·贰号'
     };
     return names[cid] || (c ? c.name : cid);
   }
@@ -515,6 +568,31 @@
         'frozen:orderB=' + w.money.accounts['frozen:orderB'] + '；卖家钱包(含A单结算10)=' + w.money.accounts['wallet:seller']);
     }
 
+    const passages = w.door.passages || [];
+    const passageOk = passages.every((p, i) => p.order === i + 1) && passages.every((p, i) => i === 0 || p.tick >= passages[i - 1].tick);
+    add('door-passage-order', '门口经过单独成册：角色经过门口的先后次序连续、拍点单调不减',
+      passageOk, passages.map((p) => p.order + '.' + p.actor + '@t' + p.tick).join('，') || '尚无经过');
+
+    const shop = w.shop;
+    if (shop && shop.opened) {
+      const copies = [...w.objects.values()].filter((o) => o.kind === 'loan-copy');
+      add('shop-copy-identity', '时间商铺：同一复制品身份唯一（借阅与转赠都是同一 uid，未铸造副本）',
+        copies.length === 1 && copies[0].uid === SHOP_COPY_UID,
+        'loan-copy 件数=' + copies.length);
+      add('shop-receipt-shelf-only', '收据只附货架号：不附身份 uid，过户须在账本与实柜间另验',
+        shop.receipts.every((r) => typeof r.shelf === 'string' && r.shelf && !('uid' in r)),
+        shop.receipts.map((r) => r.id + '@' + r.shelf).join('、') || '尚无收据');
+      add('shop-no-borrowed-gift', '同价≠同物：借本未归时受赠人不能拿走借本',
+        !(shop.lentTo && shop.giftBasis),
+        shop.lentTo ? '借出中：' + shop.lentTo : '无未归借本');
+      if (shop.giftBasis) {
+        const b = shop.giftBasis;
+        add('shop-gift-basis', '已转赠新客：留有当时的依据（收据＋账本＋可用钥匙柜号＋区域钟读数）',
+          !!(b.receiptId && b.ledgerId && b.cabinet && b.custodyClock != null),
+          JSON.stringify({ receipt: b.receiptId, ledger: b.ledgerId, cabinet: b.cabinet, clock: b.custodyClock }));
+      }
+    }
+
     const rewindMints = w.log.filter((e) => e.kind === 'REWIND').length;
     add('rewind-append-only', '每次倒带都追加 REWIND 记录且不删除域外持有记录',
       rewindMints === w.rewinds, 'REWIND 事件 ' + rewindMints + ' 条');
@@ -641,6 +719,7 @@
     const pa = w.people.get('buyerA');
     pa.x = 96; pa.y = 15; pa.activity = '已穿过东门，在门后继续活动';
     record(w, { kind: 'DOOR_OPEN', actor: 'buyerA', uid: 'TOK-A', text: '东门开启：阿卯消耗道具开门，取得门后通行资格并穿过' });
+    noteDoorPassage(w, 'buyerA', '消耗 TOK-A 后穿过');
     schedule(w, 1, () => marketB_deal(w));
   }
 
@@ -699,6 +778,7 @@
     const pb = w.people.get('buyerB');
     pb.x = 96; pb.y = 15; pb.activity = '消耗令牌乙，穿过东门';
     record(w, { kind: 'DOOR_OPEN', actor: 'buyerB', uid: 'TOK-B', text: '阿辰消耗令牌乙合法开门，门后通行资格成立' });
+    noteDoorPassage(w, 'buyerB', '消耗 TOK-B 后穿过');
   }
 
   function marketB_turnBack(w) {
@@ -802,6 +882,212 @@
     delete w.passEvidence.buyerB;
     w.market.wrongApplied = false;
     return checkInvariants(w);
+  }
+
+  /* ---------------- 时间商铺：借阅与转赠（独立于倒带引擎的交付接口，复用其历史重建） ---------------- */
+
+  function openTimeShop(w) {
+    const shop = w.shop;
+    if (shop.opened) return false;
+    shop.opened = true;
+    shop.outcome = 'custody';
+    record(w, { kind: 'SHOP_OPEN', text: '时间商铺开张：同一复制品在陈列柜代存，收据只附货架号' });
+    return true;
+  }
+
+  function lendCopy(w, borrower) {
+    const shop = w.shop;
+    borrower = borrower || 'buyerA';
+    if (!shop.opened) throw new Error('时间商铺尚未开张');
+    if (shop.lentTo) throw new Error('同一复制品已借出（' + shop.lentTo + '），须先归还');
+    if (shop.giftBasis) throw new Error('同一复制品已转赠，商铺不再持有');
+    const copy = w.objects.get(shop.copyUid);
+    const shelf = copy.loc.cid;
+    if (SHOP_SHELVES.indexOf(shelf) < 0) throw new Error('同一复制品不在陈列柜中，无法办理借阅');
+    move(w, copy.uid, 'bag:' + borrower, { actor: 'seller', reason: 'shop-lend', detail: '时间商铺借出同一复制品，借阅人 ' + borrower });
+    shop.lentTo = borrower;
+    shop.lentTick = w.tick;
+    shop.outcome = 'lent';
+    const receipt = { id: 'RC-' + (++shop.seq), kind: 'lend', shelf, tick: w.tick };
+    shop.receipts.push(receipt);
+    shop.ledger.push({ id: 'SL-' + shop.seq, kind: 'lend', uid: copy.uid, shelf, tick: w.tick, text: '账本：借出 ' + copy.uid + '（货架 ' + shelf + ' → ' + borrower + '）' });
+    record(w, { kind: 'SHOP_LEND', uid: copy.uid, shelf, actor: borrower, text: '借阅：同一复制品借出给 ' + borrower + '；收据 ' + receipt.id + ' 只附货架号 ' + shelf });
+    return receipt;
+  }
+
+  function returnCopy(w) {
+    const shop = w.shop;
+    if (!shop.opened) throw new Error('时间商铺尚未开张');
+    if (!shop.lentTo) throw new Error('当前没有借出的复制品');
+    const borrower = shop.lentTo;
+    const receipt = shop.receipts.slice().reverse().find((r) => r.kind === 'lend');
+    const shelf = receipt.shelf;
+    move(w, shop.copyUid, shelf, { actor: borrower, reason: 'shop-return', detail: '借阅人按收据货架号归还同一复制品' });
+    shop.lentTo = null;
+    shop.returnedTick = w.tick;
+    shop.outcome = 'custody';
+    shop.ledger.push({ id: 'SL-' + (++shop.seq), kind: 'return', uid: shop.copyUid, shelf, tick: w.tick, text: '账本：归还 ' + shop.copyUid + ' 回货架 ' + shelf });
+    record(w, { kind: 'SHOP_RETURN', uid: shop.copyUid, shelf, actor: borrower, text: '归还：同一复制品回到 ' + shelf + '（架上代存）' });
+    return shelf;
+  }
+
+  function consignVoucher(w, keeper) {
+    const shop = w.shop;
+    keeper = keeper || 'ashi';
+    if (!shop.opened) throw new Error('时间商铺尚未开张');
+    move(w, shop.voucherUid, 'bag:' + keeper, { actor: 'seller', reason: 'consign-voucher', detail: '把寄售凭证交给另一角色（' + keeper + '）保管' });
+    shop.voucherKeeper = keeper;
+    record(w, { kind: 'SHOP_VOUCHER', uid: shop.voucherUid, actor: keeper, text: '寄售凭证已交 ' + keeper + '：账本与实柜之间多一道人手核对' });
+    return keeper;
+  }
+
+  /* 验收：可用钥匙的柜号 = 账本登记的代存货架，且确有钥匙能开 */
+  function shopAcceptance(w) {
+    const shop = w.shop;
+    const entry = shop.ledger.slice().reverse().find((e) => e.uid === shop.copyUid && e.shelf);
+    const shelf = entry ? entry.shelf : null;
+    const keys = [...w.objects.values()].filter((o) => o.kind === 'cabinet-key');
+    const usableKey = keys.find((k) => k.opens === shelf) || null;
+    return {
+      usable: !!usableKey,
+      cabinet: usableKey ? shelf : null,
+      keyUid: usableKey ? usableKey.uid : null,
+      ledgerShelf: shelf,
+      keys: keys.map((k) => ({ uid: k.uid, opens: k.opens, usable: !!(usableKey && k.uid === usableKey.uid) }))
+    };
+  }
+
+  /* 在账本与实际可打开的陈列柜间验证身份；区域钟读数复用倒带引擎的历史重建 */
+  function verifyConsignment(w, custodyClock) {
+    const shop = w.shop;
+    const k = custodyClock == null ? w.tick : Math.max(0, Math.floor(Number(custodyClock) || 0));
+    const acc = shopAcceptance(w);
+    const locAt = objectLocAt(w, shop.copyUid, k);
+    const reasons = [];
+    if (!acc.ledgerShelf) reasons.push('账本尚无代存登记');
+    else if (!acc.cabinet) reasons.push('没有能开账本货架 ' + acc.ledgerShelf + ' 的钥匙');
+    if (acc.cabinet && locAt !== acc.cabinet) reasons.push('区域钟第 ' + k + ' 拍读数=' + describeLoc(locAt) + '，不在代存货架');
+    if (!shop.voucherKeeper) reasons.push('寄售凭证尚未交给另一角色');
+    return { ok: reasons.length === 0, custodyClock: k, ledgerShelf: acc.ledgerShelf, keyCabinet: acc.cabinet, keyUid: acc.keyUid, locAt, reasons };
+  }
+
+  function giftCopy(w, recipient, opts) {
+    const shop = w.shop;
+    opts = opts || {};
+    recipient = recipient || 'buyerB';
+    if (!shop.opened) throw new Error('时间商铺尚未开张');
+    if (shop.giftBasis) throw new Error('同一复制品已转赠，不可重复过户');
+    if (shop.lentTo) {
+      throw new Error('借本未归：同一复制品仍在 ' + shop.lentTo + ' 手中；同价≠同物，受赠人不能拿走借本');
+    }
+    const custodyClock = opts.custodyClock != null ? opts.custodyClock : (shop.custodyClock != null ? shop.custodyClock : w.tick);
+    const v = verifyConsignment(w, custodyClock);
+    if (!v.ok) {
+      shop.outcome = 'custody';
+      record(w, { kind: 'SHOP_HOLD', uid: shop.copyUid, custodyClock: v.custodyClock, text: '暂缓过户（架上代存）：' + v.reasons.join('；') + '。不是拒绝所有过户——凭收据可换读数重验' });
+      return { ok: false, outcome: 'custody', verify: v };
+    }
+    const copy = w.objects.get(shop.copyUid);
+    const shelf = copy.loc.cid;
+    move(w, copy.uid, 'bag:' + recipient, { actor: 'seller', reason: 'shop-gift', detail: '转赠：同一复制品过户给新客 ' + recipient });
+    const receipt = { id: 'RC-' + (++shop.seq), kind: 'gift', shelf, tick: w.tick };
+    shop.receipts.push(receipt);
+    const entry = { id: 'SL-' + shop.seq, kind: 'gift', uid: copy.uid, shelf, tick: w.tick, text: '账本：转赠 ' + copy.uid + ' 给新客 ' + recipient };
+    shop.ledger.push(entry);
+    shop.giftBasis = {
+      tick: w.tick,
+      custodyClock: v.custodyClock,
+      receiptId: receipt.id,
+      ledgerId: entry.id,
+      keyUid: v.keyUid,
+      cabinet: v.keyCabinet,
+      shelf,
+      recipient,
+      voucherKeeper: shop.voucherKeeper,
+      note: '转赠当时的依据：收据 ' + receipt.id + '（只附货架号 ' + shelf + '）＋账本 ' + entry.id + '＋可用钥匙 ' + v.keyUid + ' 开 ' + v.keyCabinet + '＋区域钟第 ' + v.custodyClock + ' 拍读数在架＋寄售凭证在 ' + shop.voucherKeeper + ' 手中'
+    };
+    shop.outcome = 'gifted';
+    record(w, { kind: 'SHOP_GIFT', uid: copy.uid, shelf, actor: recipient, custodyClock: v.custodyClock, text: '转赠成立：新客 ' + recipient + ' 接过同一复制品；依据留档（' + receipt.id + ' / ' + entry.id + '）' });
+    return { ok: true, outcome: 'gifted', verify: v, basis: shop.giftBasis };
+  }
+
+  function shopEvidence(w) {
+    const shop = w.shop;
+    return {
+      opened: shop.opened,
+      outcome: shop.outcome,
+      lentTo: shop.lentTo,
+      receipts: clone(shop.receipts),
+      ledger: clone(shop.ledger),
+      acceptance: shopAcceptance(w),
+      giftBasis: shop.giftBasis ? clone(shop.giftBasis) : null,
+      voucherKeeper: shop.voucherKeeper
+    };
+  }
+
+  /* 时间商铺确定性样件剧本：同一复制品先被借出、后被转赠；唯一可变输入是区域钟读数 custody_clock */
+  function runDeliveryScenario(input) {
+    input = input || {};
+    const custodyClock = Number.isFinite(+input.custody_clock) ? Math.max(0, Math.floor(+input.custody_clock)) : 3;
+    const borrower = input.borrower || 'buyerA';
+    const recipient = input.recipient || 'buyerB';
+    const keeper = input.voucher_keeper || 'ashi';
+    const w = createWorld();
+    const rows = [];
+    const copyAt = () => w.objects.get(SHOP_COPY_UID).loc.cid;
+
+    openTimeShop(w);
+    rows.push({ tick: w.tick, type: 'SHOP_OPEN', actor: 'seller', uid: SHOP_COPY_UID, from: null, to: copyAt(), detail: '时间商铺开张：同一复制品架上代存，收据只附货架号' });
+
+    step(w, 1);
+    const lendReceipt = lendCopy(w, borrower);
+    rows.push({ tick: w.tick, type: 'LEND', actor: borrower, uid: SHOP_COPY_UID, from: lendReceipt.shelf, to: 'bag:' + borrower, detail: '先被借出：收据 ' + lendReceipt.id + ' 只附货架号 ' + lendReceipt.shelf });
+
+    step(w, 1);
+    consignVoucher(w, keeper);
+    rows.push({ tick: w.tick, type: 'VOUCHER', actor: 'seller', uid: SHOP_VOUCHER_UID, from: 'counter:tray', to: 'bag:' + keeper, detail: '寄售凭证交给另一角色（' + keeper + '），账本与实柜之间多一道人手' });
+
+    step(w, 1);
+    const backShelf = returnCopy(w);
+    rows.push({ tick: w.tick, type: 'RETURN', actor: borrower, uid: SHOP_COPY_UID, from: 'bag:' + borrower, to: backShelf, detail: '归还：同一复制品回到代存货架（架上代存）' });
+
+    step(w, 1);
+    w.shop.custodyClock = custodyClock;
+    const gift = giftCopy(w, recipient, { custodyClock });
+    if (gift.ok) {
+      rows.push({ tick: w.tick, type: 'GIFT', actor: 'seller', uid: SHOP_COPY_UID, from: gift.basis.shelf, to: 'bag:' + recipient, detail: '后被转赠：新客接过同一复制品；依据 ' + gift.basis.receiptId + ' / ' + gift.basis.ledgerId + ' 留档' });
+    } else {
+      rows.push({ tick: w.tick, type: 'HOLD', actor: 'seller', uid: SHOP_COPY_UID, from: null, to: copyAt(), detail: '区域钟第 ' + custodyClock + ' 拍读数落在借出窗口：暂缓过户（架上代存）' });
+    }
+
+    step(w, 1);
+    noteDoorPassage(w, borrower, '借阅人离店');
+    rows.push({ tick: w.tick, type: 'DOOR_PASS', actor: borrower, uid: null, from: 'door:east', to: 'beyond:east', detail: '门口经过记录：第 1 位（借阅人）' });
+    if (gift.ok) {
+      step(w, 1);
+      noteDoorPassage(w, recipient, '新客带同一复制品离店');
+      rows.push({ tick: w.tick, type: 'DOOR_PASS', actor: recipient, uid: SHOP_COPY_UID, from: 'door:east', to: 'beyond:east', detail: '门口经过记录：第 2 位（新客）' });
+    }
+
+    const checks = checkInvariants(w);
+    const copyMoves = w.objects.get(SHOP_COPY_UID).history.filter((h) => h.kind === 'MOVE');
+    const lastMove = copyMoves[copyMoves.length - 1];
+    return {
+      input: { custody_clock: custodyClock, borrower, recipient, voucher_keeper: keeper },
+      copyUid: SHOP_COPY_UID,
+      rows,
+      outcome: gift.ok ? 'gifted' : 'custody',
+      outcomeLabel: gift.ok ? '已转赠新客' : '架上代存',
+      handover: lastMove ? { tick: lastMove.tick, from: lastMove.from, to: lastMove.to, actor: lastMove.actor } : null,
+      acceptance: shopAcceptance(w),
+      receipts: clone(w.shop.receipts),
+      ledger: clone(w.shop.ledger),
+      giftBasis: gift.ok ? clone(w.shop.giftBasis) : null,
+      doorPassages: doorPassages(w),
+      verify: gift.verify,
+      checks: checks.checks,
+      invariantsOk: checks.ok
+    };
   }
 
   /* ---------------- 局内目标评分（按归属历史逐段解释，JS 与 Python 参照同规则） ---------------- */
@@ -925,6 +1211,7 @@
 
   return {
     BOX_UID, BOX_MARKER, PRICE, MARKET_DOMAIN,
+    SHOP_COPY_UID, SHOP_VOUCHER_UID, SHOP_SHELVES,
     createWorld, createAppWorld, step, schedule, record,
     addObject, move, setForm, moveMoney, creditOutside,
     containerMembersAt, objectLocAt, objectFormAt, checkpointsFor, describeLoc,
@@ -934,6 +1221,14 @@
     ashiPickupFromPedestal, ashiPlaceInChest, ashiPatrolReaction, scheduleYardArchival,
     startMarketAct, runMarketToGate, resolveCompensate, resolveRefuse,
     applyWrongCompensation, undoWrongCompensation,
+    noteDoorPassage, doorPassages,
+    openTimeShop, lendCopy, returnCopy, consignVoucher, giftCopy,
+    shopAcceptance, verifyConsignment, shopEvidence, runDeliveryScenario,
+    delivery: {
+      open: openTimeShop, lend: lendCopy, giveBack: returnCopy, consign: consignVoucher,
+      gift: giftCopy, verify: verifyConsignment, acceptance: shopAcceptance,
+      passages: doorPassages, run: runDeliveryScenario
+    },
     runBoxScenario, liveBoxGoal, scoreBoxResult
   };
 });

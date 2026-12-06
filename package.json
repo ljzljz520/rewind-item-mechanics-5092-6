@@ -7,6 +7,7 @@
     "test": "node --test",
     "test:py": "python3 -I -m unittest discover -s tests -p 'test_*.py' -v",
     "fixture": "node tools/dump_box_fixture.js",
+    "delivery": "node tools/run_delivery_scenario.js",
     "crosscheck": "python3 -I reference/cross_check.py",
     "compare": "python3 -I reference/compare_histories.py",
     "serve": "python3 -m http.server 8000"

@@ -1,0 +1,6 @@
+{
+  "custody_clock": 3,
+  "borrower": "buyerA",
+  "recipient": "buyerB",
+  "voucher_keeper": "ashi"
+}

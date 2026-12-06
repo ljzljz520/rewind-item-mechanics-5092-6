@@ -185,6 +185,9 @@ code { font-family: var(--mono); background: #0e1320; border: 1px solid var(--li
 .obj-token.marker-box .obj-marker { background: radial-gradient(circle at 35% 30%, #ffe0a0, var(--gold) 65%, #b97c17); color: #241a05; }
 .obj-token.marker-token .obj-marker { background: radial-gradient(circle at 35% 30%, #ffc2cd, var(--rose) 65%, #b83a52); color: #2b070e; }
 .obj-token.marker-copy .obj-marker { background: repeating-linear-gradient(45deg, #8a8f9e, #8a8f9e 4px, #5d6373 4px, #5d6373 8px); color: #111; }
+.obj-token.marker-loan .obj-marker { background: radial-gradient(circle at 35% 30%, #bfe3ff, #5aa9e6 65%, #2f6fa8); color: #081726; }
+.obj-token.marker-voucher .obj-marker { background: radial-gradient(circle at 35% 30%, #e8ddc0, #c9b57e 65%, #8f7c3f); color: #2a2108; }
+.obj-token.marker-key .obj-marker { background: radial-gradient(circle at 35% 30%, #d3c6ff, #8a63d9 65%, #5b3a9e); color: #150b2a; }
 .obj-token.consumed .obj-marker { filter: grayscale(.9) brightness(.7); }
 .obj-token .obj-label {
   font-size: 10.5px; font-weight: 700; padding: 0 6px; border-radius: 6px;
