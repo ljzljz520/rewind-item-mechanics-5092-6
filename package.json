@@ -1,0 +1,14 @@
+{
+  "name": "rewind-box-theater",
+  "version": "1.0.0",
+  "private": true,
+  "description": "倒带箱·归属剧场：可倒带属性历史、域约束倒转、物权与付款守恒核对",
+  "scripts": {
+    "test": "node --test",
+    "test:py": "python3 -I -m unittest discover -s tests -p 'test_*.py' -v",
+    "fixture": "node tools/dump_box_fixture.js",
+    "crosscheck": "python3 -I reference/cross_check.py",
+    "compare": "python3 -I reference/compare_histories.py",
+    "serve": "python3 -m http.server 8000"
+  }
+}

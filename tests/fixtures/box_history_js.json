@@ -1,0 +1,374 @@
+{
+  "input": {
+    "first_picker": "player",
+    "rewind_checkpoint": "home"
+  },
+  "uid": "RBX-0007",
+  "marker": "⑦",
+  "rows": [
+    {
+      "tick": 0,
+      "type": "INIT",
+      "actor": null,
+      "uid": "RBX-0007",
+      "marker": "⑦",
+      "from": null,
+      "to": "ground:yard",
+      "detail": "倒带箱在庭院地面，身份标记 ⑦",
+      "counts": {
+        "uid": "RBX-0007",
+        "exists": true,
+        "currentCid": "ground:yard",
+        "marker": "⑦",
+        "matrix": {
+          "ground:yard": 1,
+          "pedestal": 0,
+          "chest:chest1": 0,
+          "bag:player": 0,
+          "bag:ashi": 0,
+          "bag:seller": 0,
+          "counter:tray": 0,
+          "bag:buyerA": 0,
+          "bag:buyerB": 0,
+          "door:east": 0,
+          "beyond:east": 0
+        },
+        "ground": 1,
+        "playerBag": 0,
+        "ashiBag": 0,
+        "pedestal": 0,
+        "chest": 0,
+        "acrossAll": 1
+      }
+    },
+    {
+      "tick": 1,
+      "type": "PICKUP",
+      "actor": "player",
+      "uid": "RBX-0007",
+      "marker": "⑦",
+      "from": "ground:yard",
+      "to": "bag:player",
+      "detail": "玩家拾取 ⑦",
+      "counts": {
+        "uid": "RBX-0007",
+        "exists": true,
+        "currentCid": "bag:player",
+        "marker": "⑦",
+        "matrix": {
+          "ground:yard": 0,
+          "pedestal": 0,
+          "chest:chest1": 0,
+          "bag:player": 1,
+          "bag:ashi": 0,
+          "bag:seller": 0,
+          "counter:tray": 0,
+          "bag:buyerA": 0,
+          "bag:buyerB": 0,
+          "door:east": 0,
+          "beyond:east": 0
+        },
+        "ground": 0,
+        "playerBag": 1,
+        "ashiBag": 0,
+        "pedestal": 0,
+        "chest": 0,
+        "acrossAll": 1
+      }
+    },
+    {
+      "tick": 2,
+      "type": "PLACE_PEDESTAL",
+      "actor": "player",
+      "uid": "RBX-0007",
+      "marker": "⑦",
+      "from": "bag:player",
+      "to": "pedestal",
+      "detail": "⑦ 被放到钟台，局内目标一度达成（钟台拍=t2）",
+      "counts": {
+        "uid": "RBX-0007",
+        "exists": true,
+        "currentCid": "pedestal",
+        "marker": "⑦",
+        "matrix": {
+          "ground:yard": 0,
+          "pedestal": 1,
+          "chest:chest1": 0,
+          "bag:player": 0,
+          "bag:ashi": 0,
+          "bag:seller": 0,
+          "counter:tray": 0,
+          "bag:buyerA": 0,
+          "bag:buyerB": 0,
+          "door:east": 0,
+          "beyond:east": 0
+        },
+        "ground": 0,
+        "playerBag": 0,
+        "ashiBag": 0,
+        "pedestal": 1,
+        "chest": 0,
+        "acrossAll": 1
+      }
+    },
+    {
+      "tick": 3,
+      "type": "EXTERNAL_PICKUP",
+      "actor": "ashi",
+      "uid": "RBX-0007",
+      "marker": "⑦",
+      "from": "pedestal",
+      "to": "bag:ashi",
+      "detail": "物件曾被另一个人（阿拾）拿起",
+      "counts": {
+        "uid": "RBX-0007",
+        "exists": true,
+        "currentCid": "bag:ashi",
+        "marker": "⑦",
+        "matrix": {
+          "ground:yard": 0,
+          "pedestal": 0,
+          "chest:chest1": 0,
+          "bag:player": 0,
+          "bag:ashi": 1,
+          "bag:seller": 0,
+          "counter:tray": 0,
+          "bag:buyerA": 0,
+          "bag:buyerB": 0,
+          "door:east": 0,
+          "beyond:east": 0
+        },
+        "ground": 0,
+        "playerBag": 0,
+        "ashiBag": 1,
+        "pedestal": 0,
+        "chest": 0,
+        "acrossAll": 1
+      }
+    },
+    {
+      "tick": 4,
+      "type": "ARCHIVE_CHEST",
+      "actor": "ashi",
+      "uid": "RBX-0007",
+      "marker": "⑦",
+      "from": "bag:ashi",
+      "to": "chest:chest1",
+      "detail": "另一个角色已将 ⑦ 放入箱内",
+      "counts": {
+        "uid": "RBX-0007",
+        "exists": true,
+        "currentCid": "chest:chest1",
+        "marker": "⑦",
+        "matrix": {
+          "ground:yard": 0,
+          "pedestal": 0,
+          "chest:chest1": 1,
+          "bag:player": 0,
+          "bag:ashi": 0,
+          "bag:seller": 0,
+          "counter:tray": 0,
+          "bag:buyerA": 0,
+          "bag:buyerB": 0,
+          "door:east": 0,
+          "beyond:east": 0
+        },
+        "ground": 0,
+        "playerBag": 0,
+        "ashiBag": 0,
+        "pedestal": 0,
+        "chest": 1,
+        "acrossAll": 1
+      }
+    },
+    {
+      "tick": 5,
+      "type": "REWIND",
+      "actor": "player",
+      "uid": "RBX-0007",
+      "marker": "⑦",
+      "from": "chest:chest1",
+      "to": "pedestal",
+      "checkpoint": "home",
+      "checkpointTick": 2,
+      "rwId": "RW-01",
+      "outsideCount": 3,
+      "detail": "圈定 ⑦ 倒转到「钟台归位」拍；同一身份回贴，不复制",
+      "counts": {
+        "uid": "RBX-0007",
+        "exists": true,
+        "currentCid": "pedestal",
+        "marker": "⑦",
+        "matrix": {
+          "ground:yard": 0,
+          "pedestal": 1,
+          "chest:chest1": 0,
+          "bag:player": 0,
+          "bag:ashi": 0,
+          "bag:seller": 0,
+          "counter:tray": 0,
+          "bag:buyerA": 0,
+          "bag:buyerB": 0,
+          "door:east": 0,
+          "beyond:east": 0
+        },
+        "ground": 0,
+        "playerBag": 0,
+        "ashiBag": 0,
+        "pedestal": 1,
+        "chest": 0,
+        "acrossAll": 1
+      }
+    },
+    {
+      "tick": 6,
+      "type": "PATROL_HOLD",
+      "actor": "ashi",
+      "uid": "RBX-0007",
+      "marker": "⑦",
+      "from": null,
+      "to": null,
+      "detail": "阿拾继续巡检，见 ⑦ 已在钟台，停止归档",
+      "counts": {
+        "uid": "RBX-0007",
+        "exists": true,
+        "currentCid": "pedestal",
+        "marker": "⑦",
+        "matrix": {
+          "ground:yard": 0,
+          "pedestal": 1,
+          "chest:chest1": 0,
+          "bag:player": 0,
+          "bag:ashi": 0,
+          "bag:seller": 0,
+          "counter:tray": 0,
+          "bag:buyerA": 0,
+          "bag:buyerB": 0,
+          "door:east": 0,
+          "beyond:east": 0
+        },
+        "ground": 0,
+        "playerBag": 0,
+        "ashiBag": 0,
+        "pedestal": 1,
+        "chest": 0,
+        "acrossAll": 1
+      }
+    }
+  ],
+  "final": {
+    "cid": "pedestal",
+    "name": "钟台基座",
+    "form": "closed",
+    "counts": {
+      "uid": "RBX-0007",
+      "exists": true,
+      "currentCid": "pedestal",
+      "marker": "⑦",
+      "matrix": {
+        "ground:yard": 0,
+        "pedestal": 1,
+        "chest:chest1": 0,
+        "bag:player": 0,
+        "bag:ashi": 0,
+        "bag:seller": 0,
+        "counter:tray": 0,
+        "bag:buyerA": 0,
+        "bag:buyerB": 0,
+        "door:east": 0,
+        "beyond:east": 0
+      },
+      "ground": 0,
+      "playerBag": 0,
+      "ashiBag": 0,
+      "pedestal": 1,
+      "chest": 0,
+      "acrossAll": 1
+    }
+  },
+  "outsideRecordsAtRewind": [
+    {
+      "uid": "RBX-0007",
+      "tick": 3,
+      "kind": "MOVE",
+      "from": "pedestal",
+      "to": "bag:ashi",
+      "actor": "ashi",
+      "reason": "external-pickup"
+    },
+    {
+      "uid": "RBX-0007",
+      "tick": 4,
+      "kind": "MOVE",
+      "from": "bag:ashi",
+      "to": "chest:chest1",
+      "actor": "ashi",
+      "reason": "archive-chest"
+    },
+    {
+      "uid": "RBX-0007",
+      "tick": 5,
+      "kind": "MOVE",
+      "from": "chest:chest1",
+      "to": "pedestal",
+      "actor": "player",
+      "reason": "rewind-restore"
+    }
+  ],
+  "checks": [
+    {
+      "id": "container-consistency",
+      "label": "容器成员表与物体当前位置双向一致",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "box-singleton",
+      "label": "倒带箱同一身份 ⑦ 只存在一份（地面+背包+钟台+木箱合计=1）",
+      "ok": true,
+      "detail": "当前位置=钟台基座；地面=0 玩家背包=0 阿拾挎包=0 钟台=1 木箱=0；跨容器合计=1"
+    },
+    {
+      "id": "token-set",
+      "label": "风刻令牌身份集合守恒（始终 TOK-A / TOK-B 两件，倒带不复制）",
+      "ok": true,
+      "detail": "现有身份=TOK-A(intact@bag:seller)，TOK-B(intact@bag:seller)"
+    },
+    {
+      "id": "money-conservation",
+      "label": "付款守恒：所有钱包与冻结账户总额不变（初始 20 币）",
+      "ok": true,
+      "detail": "当前总额=20；卖家可花=0；阿辰钱包=10；B单冻结=0"
+    },
+    {
+      "id": "pass-evidence-A",
+      "label": "阿卯的东门通行资格有消耗凭证（TOK-A 已在门旁消耗）",
+      "ok": true,
+      "detail": "null"
+    },
+    {
+      "id": "pass-evidence-B",
+      "label": "阿辰的通行资格必须有被消耗的令牌作凭证，直授/补发不算",
+      "ok": true,
+      "detail": "阿辰尚未获得通行资格"
+    },
+    {
+      "id": "rewind-append-only",
+      "label": "每次倒带都追加 REWIND 记录且不删除域外持有记录",
+      "ok": true,
+      "detail": "REWIND 事件 1 条"
+    }
+  ],
+  "invariantsOk": true,
+  "score": {
+    "score": 100,
+    "progress": 100,
+    "status": "achieved",
+    "lines": [
+      "身份连续 +15：倒带前后都是同一标记 ⑦（RBX-0007），地面/背包/箱内核对合计为 1，恢复形态没有复制所属物。",
+      "他人经手 +5：归属历史记录了阿拾拿起并放入旧木箱（物件曾被另一个人拿起），域外持有记录完整可解释最后归属。",
+      "钟台归位 +60：箱子当前归属为钟台基座，局内目标达成。",
+      "倒带改局 +20：倒带操作把 RBX-0007 从阿拾归档后的木箱回贴到更早拍点，进度被倒带实际改变。"
+    ]
+  }
+}

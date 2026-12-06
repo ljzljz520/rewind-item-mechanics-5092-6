@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>倒带箱 · 归属剧场 — 世界时钟 / 圈定倒转 / 物权守恒</title>
+<link rel="stylesheet" href="src/styles.css">
+</head>
+<body>
+<div id="app">
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark" id="brand-mark">⑦</span>
+      <div class="brand-text">
+        <h1>倒带箱 · 归属剧场</h1>
+        <p>世界时钟场景 · 圈定物件倒转时间 · 读出归属历史 · 核对物权与付款守恒</p>
+      </div>
+    </div>
+    <div class="clockbox" title="世界时钟：其他角色随拍点继续行动，倒带不回滚整个世界">
+      <div class="clock-tick"><span id="clock-tick">第 0 拍</span><span class="clock-time" id="clock-time">T+00:00</span></div>
+      <div class="gate-badge" id="gate-badge" hidden>⚠ 时钟驻留于证据窗口（柜台记录晚一拍）</div>
+    </div>
+    <div class="clock-controls">
+      <button class="btn" id="btn-play" type="button">⏸ 暂停时钟</button>
+      <button class="btn" id="btn-step" type="button">⏭ 推进一拍</button>
+      <label class="speed-label">速度
+        <select id="speed">
+          <option value="1300">慢</option>
+          <option value="800" selected>标准</option>
+          <option value="320">快</option>
+        </select>
+      </label>
+      <button class="btn btn-ghost" id="btn-reset" type="button">↺ 重置场景</button>
+    </div>
+    <div class="top-badges" id="top-badges"></div>
+  </header>
+
+  <main class="layout">
+    <section class="stage-col">
+      <div class="stage" id="stage" aria-label="世界时钟场景：庭院与集市">
+        <div class="zone zone-yard" id="zone-yard">
+          <div class="zone-title"><span class="zone-dot yard"></span>开场样例 · 庭院（可拾取的倒带箱）</div>
+          <div class="zone-sub">目标：把同一身份标记 ⑦ 的倒带箱归位钟台；阿拾按路线巡检</div>
+        </div>
+        <div class="zone zone-market" id="zone-market">
+          <div class="zone-title"><span class="zone-dot market"></span>第二幕 · 柜台集市（一对同价买卖 · 各 10 币）</div>
+          <div class="zone-sub">A 单：买家已消耗令牌开门；B 单：货款只在柜台冻结，台账晚一拍</div>
+        </div>
+
+        <div id="station-layer" class="layer"></div>
+        <div id="object-layer" class="layer"></div>
+
+        <svg id="lasso-layer" aria-hidden="true">
+          <rect id="lasso-rect" x="0" y="0" width="0" height="0" rx="6"></rect>
+        </svg>
+
+        <div class="stage-legend">
+          <span><i class="lg-tag tag-box">⑦</i>同一身份标记（倒带前后不变）</span>
+          <span class="hint-lasso">按住舞台拖出圈选框，或直接点击物件</span>
+        </div>
+      </div>
+
+      <div class="guide-bar" id="guide-bar"></div>
+      <div class="ticker" id="ticker"></div>
+    </section>
+
+    <aside class="side">
+      <nav class="tabs" id="tabs" role="tablist">
+        <button class="tab active" data-tab="history" role="tab">归属历史</button>
+        <button class="tab" data-tab="rewind" role="tab">倒带</button>
+        <button class="tab" data-tab="verify" role="tab">核对台</button>
+        <button class="tab" data-tab="goal" role="tab">目标/局面</button>
+        <button class="tab" data-tab="compare" role="tab">并排对照</button>
+        <button class="tab" data-tab="log" role="tab">世界日志</button>
+      </nav>
+      <div class="panels">
+        <section class="panel active" data-panel="history" id="panel-history"></section>
+        <section class="panel" data-panel="rewind" id="panel-rewind"></section>
+        <section class="panel" data-panel="verify" id="panel-verify"></section>
+        <section class="panel" data-panel="goal" id="panel-goal"></section>
+        <section class="panel" data-panel="compare" id="panel-compare"></section>
+        <section class="panel" data-panel="log" id="panel-log"></section>
+      </div>
+    </aside>
+  </main>
+
+  <footer class="footer">
+    规则要点：倒带只回贴<b>圈定目标</b>的可倒带属性历史，不回滚整个世界；其他角色继续行动；
+    恢复形态不复制所属物；物权唯一、付款守恒、通行资格必须有消耗凭证。
+    参照程序：<code>reference/rewind_box_ref.py</code> ／ 并排核对：<code>npm run compare</code>
+  </footer>
+</div>
+
+<script src="src/core.js"></script>
+<script src="src/app.js"></script>
+</body>
+</html>
